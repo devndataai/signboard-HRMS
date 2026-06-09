@@ -1,0 +1,565 @@
+{% load static %}
+{% include 'accounts/header.html' %}
+<link rel="stylesheet" href="{% static 'css/employee_items.css' %}" />
+{% include 'accounts/topbar.html' %}
+{% include 'accounts/sidebar.html' %}
+
+<div class="content-wrapper">
+  <section class="content">
+    <div class="container-fluid">
+      <div class="card card-outline card-primary">
+        <div class="card-body">
+          <h3 class="text-primary">Add Employee</h3>
+          <hr />
+
+          <form method="POST" id="employee-form-page">
+            {% csrf_token %}
+            {% if reg_id %}<input type="hidden" name="reg_id" value="{{ reg_id }}">{% endif %}
+
+            <!-- Row 1 -->
+            <div class="row">
+              <div class="col-md-6 form-group">
+                <label>Employee ID *</label>
+                <input
+                  type="text"
+                  name="emp_id"
+                  id="emp_id"
+                  class="form-control"
+                  placeholder="Enter employee ID"
+                  value="{{ next_emp_id }}"
+                  required
+                />
+              </div>
+              <div class="col-md-6 form-group">
+                <label>Mobile No *</label>
+                <input
+                  type="text"
+                  name="mobile_no"
+                  id="mobile_no"
+                  class="form-control"
+                  value="{{ prefill.contact|default:'' }}"
+                  required
+                />
+                <small class="text-muted"
+                  >Enter mobile number to auto-fill registered user
+                  details</small
+                >
+              </div>
+            </div>
+
+            <!-- Row 2 -->
+            <div class="row">
+              <div class="col-md-6 form-group">
+                <label>Full Name *</label>
+                <input
+                  type="text"
+                  name="full_name"
+                  id="full_name"
+                  class="form-control"
+                  value="{{ prefill.full_name|default:'' }}"
+                  required
+                />
+              </div>
+              <div class="col-md-6 form-group">
+                <label>Email *</label>
+                <input
+                  type="email"
+                  name="email"
+                  id="email"
+                  class="form-control"
+                  value="{{ prefill.email|default:'' }}"
+                  required
+                />
+              </div>
+            </div>
+
+            <!-- Row 3 -->
+            <div class="row">
+              <div class="col-md-6 form-group">
+                <label>Date of Birth *</label>
+                <input
+                  type="date"
+                  name="dob"
+                  id="dob"
+                  class="form-control"
+                  value="{% if prefill %}{{ prefill.dob|date:'Y-m-d' }}{% endif %}"
+                  required
+                />
+              </div>
+              <div class="col-md-6 form-group">
+                <label>Age</label>
+                <input
+                  type="text"
+                  id="employee_age"
+                  class="form-control bg-light"
+                  placeholder="Auto from date of birth"
+                  readonly
+                />
+              </div>
+            </div>
+
+            <!-- Row 3b — Login (mobile number is username) -->
+            <div class="row">
+              <div class="col-md-6 form-group">
+                <label>Password *</label>
+                <input
+                  type="password"
+                  name="password"
+                  id="employee_password"
+                  class="form-control"
+                  placeholder="Enter password (min 6 characters)"
+                  minlength="6"
+                  required
+                  autocomplete="new-password"
+                />
+              </div>
+              <div class="col-md-6 form-group">
+                <label>Confirm Password *</label>
+                <input
+                  type="password"
+                  name="confirm_password"
+                  id="employee_confirm_password"
+                  class="form-control"
+                  placeholder="Re-enter password"
+                  minlength="6"
+                  required
+                  autocomplete="new-password"
+                />
+              </div>
+            </div>
+            <p class="text-muted small mb-3">
+              Employee will log in using <strong>Mobile No.</strong> as username and this password.
+            </p>
+
+            <!-- Row 4 -->
+            <div class="row">
+              <div class="col-md-6 form-group">
+                <label>Gender *</label>
+                <select name="gender" id="gender" class="form-control" required>
+                  <option value="">Select Gender</option>
+                  <option value="Male" {% if prefill.gender == 'Male' %}selected{% endif %}>Male</option>
+                  <option value="Female" {% if prefill.gender == 'Female' %}selected{% endif %}>Female</option>
+                  <option value="Other" {% if prefill.gender == 'Other' %}selected{% endif %}>Other</option>
+                </select>
+              </div>
+              <div class="col-md-6 form-group">
+                <label>Present Address *</label>
+                <input
+                  type="text"
+                  name="present_address"
+                  id="present_address"
+                  class="form-control"
+                  value="{{ prefill.address|default:'' }}"
+                  required
+                />
+              </div>
+            </div>
+
+            <!-- Row 4 -->
+            <div class="row">
+              <div class="col-md-6 form-group">
+                <label>Permanent Address *</label>
+                <input
+                  type="text"
+                  name="permanent_address"
+                  id="permanent_address"
+                  class="form-control"
+                  value="{{ prefill.address|default:'' }}"
+                  required
+                />
+              </div>
+              <div class="col-md-6 form-group">
+                <label>Joining Date *</label>
+                <input
+                  type="date"
+                  name="joining_date"
+                  class="form-control"
+                  required
+                />
+              </div>
+            </div>
+
+            <!-- Row 5 -->
+            <div class="row">
+              <div class="col-md-6 form-group">
+                <label>Department *</label>
+                <select
+                  id="department_select"
+                  name="department_name"
+                  class="form-control"
+                  required
+                >
+                  <option value="">Select Department</option>
+                  {% for dept in departments %}
+                  <option value="{{ dept.dept_name }}">
+                    {{ dept.dept_name }}
+                  </option>
+                  {% endfor %}
+                </select>
+              </div>
+              <div class="col-md-6 form-group">
+                <label>Designation *</label>
+                <select
+                  id="designation_select"
+                  name="designation_name"
+                  class="form-control"
+                  required
+                >
+                  <option value="">Select Designation</option>
+                  {% for des in designations %}
+                  <option
+                    value="{{ des.desig_name }}"
+                    data-dept="{{ des.dept_name }}"
+                  >
+                    {{ des.desig_name }}
+                  </option>
+                  {% endfor %}
+                </select>
+              </div>
+            </div>
+
+            <!-- Row 7 -->
+            <div class="row">
+              <div class="col-md-6 form-group">
+                {% include 'accounts/includes/time_input_single.html' with field_name='check_in' field_id='check_in' default_time='09:30' label='Check-in' %}
+              </div>
+              <div class="col-md-6 form-group">
+                {% include 'accounts/includes/time_input_single.html' with field_name='check_out' field_id='check_out' default_time='18:30' label='Check-out' %}
+                <small class="text-muted d-block"
+                  >Type time as 06:30 PM. Auto-updates until you edit check-out.</small
+                >
+              </div>
+            </div>
+
+            {% include 'accounts/includes/employee_attendance_options.html' with att_opts=att_opts show_self_option=True %}
+
+            <!-- Bank Details Section -->
+            <hr />
+            <h5 class="text-primary">Bank Details</h5>
+
+            <!-- Row 8 -->
+            <div class="row">
+              <div class="col-md-6 form-group">
+                <label>Bank Name</label>
+                <input
+                  type="text"
+                  name="bank_name"
+                  id="bank_name"
+                  class="form-control"
+                  placeholder="Enter Bank Name"
+                  value="{{ prefill.bank_name|default:'' }}"
+                />
+              </div>
+              <div class="col-md-6 form-group">
+                <label>Branch Name</label>
+                <input
+                  type="text"
+                  name="branch_name"
+                  id="branch_name"
+                  class="form-control"
+                  placeholder="Enter Branch Name"
+                  value="{{ prefill.branch_name|default:'' }}"
+                />
+              </div>
+            </div>
+
+            <!-- Row 9 -->
+            <div class="row">
+              <div class="col-md-6 form-group">
+                <label>Account Holder Name</label>
+                <input
+                  type="text"
+                  name="account_name"
+                  id="account_name"
+                  class="form-control"
+                  placeholder="Enter Account Holder Name"
+                  value="{{ prefill.account_name|default:'' }}"
+                />
+              </div>
+              <div class="col-md-6 form-group">
+                <label>Account Number</label>
+                <input
+                  type="text"
+                  name="account_number"
+                  id="account_number"
+                  class="form-control"
+                  placeholder="Enter Account Number"
+                  value="{{ prefill.account_number|default:'' }}"
+                />
+              </div>
+            </div>
+
+            <!-- Row 10 -->
+            <div class="row">
+              <div class="col-md-6 form-group">
+                <label>IFSC Code</label>
+                <input
+                  type="text"
+                  name="ifsc_code"
+                  id="ifsc_code"
+                  class="form-control"
+                  placeholder="Enter IFSC Code"
+                  value="{{ prefill.ifsc_code|default:'' }}"
+                />
+              </div>
+              <div class="col-md-6 form-group">
+                <label>Father's Name</label>
+                <input
+                  type="text"
+                  name="father_name"
+                  id="father_name"
+                  class="form-control"
+                  placeholder="Enter Father's Name"
+                  value="{{ prefill.father_name|default:'' }}"
+                />
+              </div>
+            </div>
+
+            <!-- Row 11 -->
+            <div class="row">
+              <div class="col-md-6 form-group">
+                <label>Emergency Contact</label>
+                <input
+                  type="text"
+                  name="emergency_contact"
+                  id="emergency_contact"
+                  class="form-control"
+                  placeholder="Enter Emergency Contact"
+                  value="{{ prefill.emergency_contact|default:'' }}"
+                />
+              </div>
+              <div class="col-md-6 form-group">
+                <label>Blood Group</label>
+                <input
+                  type="text"
+                  name="blood_group"
+                  id="blood_group"
+                  class="form-control"
+                  placeholder="Enter Blood Group"
+                  value="{{ prefill.blood_group|default:'' }}"
+                />
+              </div>
+            </div>
+
+            <!-- Additional Details Section -->
+            <hr />
+            <h5 class="text-primary">Additional Details</h5>
+            <div class="row mb-3">
+              <div class="col-md-4 form-group">
+                <label>Salary Type *</label>
+                <select name="salary_type" id="salary_type" class="form-control" required>
+                  <option value="Monthly" selected>Monthly wise</option>
+                  <option value="Hourly">Hourly (calculate from worked hours)</option>
+                </select>
+              </div>
+              <div class="col-md-8 form-group">
+                <label class="d-block">&nbsp;</label>
+                <p class="text-muted mb-0 pt-2" id="salary_type_hint">
+                  Monthly: fixed salary per month (CTC = Basic Salary).
+                </p>
+              </div>
+            </div>
+            <input type="hidden" id="multi_login_fallback" value="OFF" />
+            <div class="row mb-3" id="salary_details_row">
+              <div class="col-md-4 form-group hourly-only-col" id="hourly_multi_login_col" style="display: none;">
+                <label>Multiple Login (Hours Basis) *</label>
+                <select id="multi_login" class="form-control">
+                  <option value="OFF" selected>OFF (one check-in per day)</option>
+                  <option value="ON">ON (logout &amp; login again — count total hours only)</option>
+                </select>
+                <small class="text-muted d-block mt-1">
+                  Check out &amp; check in again same day — total hours counted.
+                </small>
+              </div>
+              <div class="col-md-4 form-group" id="late_fee_col">
+                <label>Late Fee Auto Calculation *</label>
+                <select name="late_fee_auto" id="late_fee_auto" class="form-control">
+                  <option value="OFF" selected>OFF (no auto late fee)</option>
+                  <option value="ON">ON (deduct on payslip for Late attendance)</option>
+                </select>
+                <small class="text-muted d-block mt-1">
+                  Late fee: ₹<span id="late_fee_display">0</span><span id="late_fee_unit">/day</span>
+                </small>
+                <p class="text-muted small mb-0" id="late_fee_info" style="display: none;"></p>
+                <input type="hidden" name="late_fee_amount" id="late_fee_amount" value="" />
+              </div>
+              <div class="col-md-4 form-group" id="salary_amount_col">
+                <label id="ctc_amount_label">CTC / Basic Salary (Monthly) *</label>
+                <input
+                  type="number"
+                  id="ctc_amount"
+                  class="form-control"
+                  placeholder="Enter amount (CTC = Basic Salary)"
+                  min="1"
+                  step="0.01"
+                  required
+                />
+                <input type="hidden" name="salary_amount" id="salary_amount" />
+                <small class="text-muted d-block mt-1" id="salary_amount_summary">
+                  Same value saved as Basic Salary: ₹<span id="basic_salary_display">0</span>
+                </small>
+              </div>
+              <div class="col-md-4 form-group monthly-only-col" id="ctc_calc_mode_wrap">
+                <label>CTC Calculation *</label>
+                <select id="ctc_calc_mode" class="form-control">
+                  <option value="basic_only" selected>
+                    Basic Salary only (no auto HRA / PF / PT / TDS)
+                  </option>
+                  <option value="full_breakdown">
+                    Full breakdown (auto HRA, Conveyance, Medical, PF, PT, TDS)
+                  </option>
+                </select>
+                <small class="text-muted d-block mt-1">Choose how CTC is applied to the table below</small>
+              </div>
+              <div class="col-md-4 form-group monthly-only-col" id="monthly_ctc_hint_col">
+                <label class="d-block">&nbsp;</label>
+                <p class="text-muted mb-0 pt-2">
+                  Default: table shows <strong>Basic Salary</strong> only (no HRA / PF / PT / TDS). Switch to Full breakdown for auto rows.
+                </p>
+              </div>
+            </div>
+            <div class="table-responsive">
+              <table class="table table-bordered" id="additionalDetailsTable">
+                <thead class="bg-light">
+                  <tr>
+                    <th style="width: 28%">Name</th>
+                    <th style="width: 22%">Amount</th>
+                    <th style="width: 22%">Amount Type</th>
+                    <th style="width: 20%">Type</th>
+                    <th class="text-center" style="width: 12%">Action</th>
+                  </tr>
+                </thead>
+                <tbody id="itemsTableBody"></tbody>
+              </table>
+            </div>
+            <p id="itemsTableEmpty" class="text-muted text-center mb-3">
+              Enter CTC above (Basic only), or use Full breakdown, or
+              <button type="button" class="btn btn-link btn-sm p-0" id="addFirstRowBtn">
+                add a row
+              </button>.
+            </p>
+
+            <!-- Footer -->
+            <div class="card-footer bg-white border-top">
+              <div class="text-center">
+                <button type="submit" class="btn bg-gradient-primary mx-2">
+                  Submit
+                </button>
+                <a
+                  href="{% url 'home' %}"
+                  class="btn bg-gradient-secondary mx-2"
+                >
+                  Cancel
+                </a>
+              </div>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+{% include 'accounts/footer.html' %}
+<script src="{% static 'js/employee_form.js' %}"></script>
+
+<script>
+  document.getElementById("employee-form-page").addEventListener("submit", function (e) {
+    var p = document.getElementById("employee_password");
+    var c = document.getElementById("employee_confirm_password");
+    if (p && c && p.value !== c.value) {
+      e.preventDefault();
+      alert("Password and Confirm Password do not match.");
+      c.focus();
+    }
+  });
+
+  // Filter designation options based on selected department
+  document.addEventListener("DOMContentLoaded", function () {
+    const deptSelect = document.getElementById("department_select");
+    const desSelect = document.getElementById("designation_select");
+
+    // Auto-fill functionality when mobile number is entered
+    const mobileInput = document.getElementById("mobile_no");
+    let debounceTimer;
+
+    mobileInput.addEventListener("input", function () {
+      clearTimeout(debounceTimer);
+      const mobile = this.value.trim();
+
+      if (mobile.length >= 10) {
+        debounceTimer = setTimeout(function () {
+          fetch("{% url 'get_employee_by_mobile' %}?mobile=" + mobile)
+            .then((response) => response.json())
+            .then((data) => {
+              if (data.found) {
+                // Auto-fill the form fields
+                document.getElementById("full_name").value =
+                  data.full_name || "";
+                document.getElementById("email").value = data.email || "";
+                document.getElementById("dob").value = data.dob || "";
+                if (window.EmployeeForm && window.EmployeeForm.updateAgeField) {
+                  window.EmployeeForm.updateAgeField();
+                }
+                document.getElementById("gender").value = data.gender || "";
+                document.getElementById("present_address").value =
+                  data.address || "";
+                document.getElementById("permanent_address").value =
+                  data.address || "";
+
+                // Auto-fill bank details
+                document.getElementById("bank_name").value =
+                  data.bank_name || "";
+                document.getElementById("branch_name").value =
+                  data.branch_name || "";
+                document.getElementById("account_name").value =
+                  data.account_name || "";
+                document.getElementById("account_number").value =
+                  data.account_number || "";
+                document.getElementById("ifsc_code").value =
+                  data.ifsc_code || "";
+                document.getElementById("father_name").value =
+                  data.father_name || "";
+                document.getElementById("emergency_contact").value =
+                  data.emergency_contact || "";
+                document.getElementById("blood_group").value =
+                  data.blood_group || "";
+              }
+            })
+            .catch((error) => console.log("Error fetching data:", error));
+        }, 500); // Wait 500ms after user stops typing
+      }
+    });
+
+    function filterDesignations() {
+      const selectedDept = deptSelect.value;
+      const options = desSelect.querySelectorAll("option");
+
+      options.forEach(function (option) {
+        if (option.value === "") {
+          option.style.display = "";
+          return;
+        }
+
+        const optionDept = option.getAttribute("data-dept");
+        if (selectedDept === "" || optionDept === selectedDept) {
+          option.style.display = "";
+        } else {
+          option.style.display = "none";
+        }
+      });
+
+      // Reset designation selection when department changes
+      const currentSelected = desSelect.value;
+      const currentOption = desSelect.querySelector(
+        'option[value="' + currentSelected + '"]',
+      );
+      if (currentOption && currentOption.style.display === "none") {
+        desSelect.value = "";
+      }
+    }
+
+    deptSelect.addEventListener("change", filterDesignations);
+    filterDesignations();
+  });
+</script>

@@ -1,0 +1,95 @@
+<hr />
+
+<h5 class="text-primary">
+
+  <i class="fas fa-user-check"></i> Attendance Options (this employee only)
+
+</h5>
+
+<p class="text-muted small mb-3">
+
+  GPS location is <strong>ON by default</strong> for all employees. Set IP only for office check-in restriction.
+
+  {% if show_self_option %}When Self Attendance is ON, employees see a selfie option on Check In / Check Out.{% endif %}
+
+</p>
+
+<div class="row">
+
+  <div class="col-md-{% if show_self_option %}4{% else %}6{% endif %} form-group">
+
+    <label>GPS Location Tracking *</label>
+
+    <select name="gps_tracking" class="form-control" required>
+
+      <option value="ON" {% if att_opts.gps_tracking|default:'ON' == 'ON' %}selected{% endif %}>
+
+        ON (location required — default)
+
+      </option>
+
+      <option value="OFF" {% if att_opts.gps_tracking == 'OFF' %}selected{% endif %}>
+
+        OFF (no GPS tracking)
+
+      </option>
+
+    </select>
+
+  </div>
+
+  <div class="col-md-{% if show_self_option %}4{% else %}6{% endif %} form-group">
+
+    <label>IP Address (office check-in)</label>
+
+    <input
+
+      type="text"
+
+      name="allowed_ip"
+
+      class="form-control"
+
+      placeholder="e.g. 192.168.1.50"
+
+      value="{{ att_opts.allowed_ip|default:'' }}"
+
+    />
+
+    <small class="text-muted">Leave empty if IP check not required</small>
+
+  </div>
+
+  {% if show_self_option %}
+
+  <div class="col-md-4 form-group">
+
+    <label>Self Attendance Mode *</label>
+
+    <select name="self_attendance" class="form-control" required>
+
+      <option value="OFF" {% if att_opts.self_attendance|default:'OFF' != 'ON' %}selected{% endif %}>
+
+        OFF (default — no selfie for employee)
+
+      </option>
+
+      <option value="ON" {% if att_opts.self_attendance == 'ON' %}selected{% endif %}>
+
+        ON (selfie required at Check In)
+
+      </option>
+
+    </select>
+
+    <small class="text-muted">Shows camera on employee Check In / Check Out page</small>
+
+  </div>
+
+  {% else %}
+
+  <input type="hidden" name="self_attendance" value="OFF" />
+
+  {% endif %}
+
+</div>

@@ -1,0 +1,481 @@
+{% include 'accounts/header.html' %} {% include 'accounts/topbar.html' %}
+{% include 'accounts/sidebar.html' %}
+
+<div class="content-wrapper">
+  <section class="content-header">
+    <div class="container-fluid">
+      <div class="row mb-2">
+        <div class="col-sm-6">
+          <h1><i class="fas fa-user-clock text-primary"></i> Check In / Check Out</h1>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="content">
+    <div class="container-fluid">
+      <div class="row justify-content-center">
+        <div class="col-lg-8">
+          <div class="card card-outline card-primary">
+            <div class="card-body text-center">
+              <h4 class="text-muted mb-1">{{ own_emp.full_name }}</h4>
+              <p class="mb-3">
+                <i class="fas fa-calendar-day"></i>
+                {{ today|date:"l, d M Y" }}
+              </p>
+
+              {% if multi_on %}
+              <p class="badge badge-info mb-3">Multiple Login ON — total hours from all sessions today</p>
+              {% endif %}
+
+              {% if today_sessions %}
+              {% if multi_on and today_sessions|length > 1 %}
+              <div class="table-responsive mb-3 text-left">
+                <table class="table table-sm table-bordered">
+                  <thead class="thead-light">
+                    <tr>
+                      <th>#</th>
+                      <th>Check In</th>
+                      <th>Check Out</th>
+                      <th>Hours</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {% for sess in today_sessions %}
+                    <tr>
+                      <td>{{ forloop.counter }}</td>
+                      <td>{{ sess.check_in|time:"g:i A" }}</td>
+                      <td>{% if sess.check_out %}{{ sess.check_out|time:"g:i A" }}{% else %}<span class="text-warning">Open</span>{% endif %}</td>
+                      <td>{% if sess.worked_hours %}{{ sess.worked_hours }}h{% else %}-{% endif %}</td>
+                    </tr>
+                    {% endfor %}
+                  </tbody>
+                  <tfoot>
+                    <tr class="font-weight-bold">
+                      <td colspan="3" class="text-right">Total today</td>
+                      <td>{{ total_today_hours }}h</td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+              {% else %}
+              <div class="row mb-4">
+                <div class="col-6">
+                  <div class="info-box emp-checkin-icon">
+                    <span class="info-box-icon"><i class="fas fa-sign-in-alt"></i></span>
+                    <div class="info-box-content">
+                      <span class="info-box-text">Check In</span>
+                      <span class="info-box-number">{{ today_att.check_in|time:"g:i A" }}</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="col-6">
+                  <div class="info-box {% if today_att.check_out %}bg-danger{% else %}bg-secondary{% endif %}">
+                    <span class="info-box-icon"><i class="fas fa-sign-out-alt"></i></span>
+                    <div class="info-box-content">
+                      <span class="info-box-text">Check Out</span>
+                      <span class="info-box-number">
+                        {% if today_att.check_out %}{{ today_att.check_out|time:"g:i A" }}{% else %}Pending{% endif %}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              {% if today_att.check_out and total_today_hours %}
+              <p class="text-muted mb-4">Worked today: <strong>{{ total_today_hours }} hours</strong></p>
+              {% endif %}
+              {% endif %}
+              {% else %}
+              <p class="text-muted mb-4">You have not checked in today yet.</p>
+              {% endif %}
+
+              <div id="geoStatus" class="alert alert-info py-2" style="display:none;">
+                <i class="fas fa-spinner fa-spin"></i> <span id="geoMessage">Getting location...</span>
+              </div>
+
+              {% if self_on and can_check_in %}
+              <div id="selfieSection" class="text-left mb-4 px-2">
+                <h5 class="text-primary text-center">
+                  <i class="fas fa-camera"></i> Self Attendance (selfie required for Check In)
+                </h5>
+                <div class="text-center mb-2">
+                  <button type="button" class="btn btn-outline-primary" id="startCameraBtn">
+                    <i class="fas fa-camera"></i> Open Camera
+                  </button>
+                  <button type="button" class="btn btn-outline-secondary ml-2" id="retakePhotoBtn" style="display:none;">
+                    Retake
+                  </button>
+                </div>
+                <div class="text-center">
+                  <video id="selfieVideo" width="320" height="240" autoplay playsinline style="display:none;"></video>
+                  <canvas id="selfieCanvas" style="display:none;"></canvas>
+                  <img id="selfiePreview" alt="Selfie preview" style="display:none; max-width:320px;" class="img-thumbnail" />
+                </div>
+                <input type="hidden" name="photo_data" id="photoData" value="" />
+              </div>
+              {% endif %}
+
+              <input type="hidden" id="latitude" value="" />
+              <input type="hidden" id="longitude" value="" />
+              <div class="d-flex flex-wrap justify-content-center align-items-center gap-3 mb-2" id="checkButtonsRow">
+                <form method="POST" id="checkInForm" class="m-2">
+                  {% csrf_token %}
+                  <input type="hidden" name="action" value="checkin" />
+                  <input type="hidden" name="latitude" id="form_lat_in" value="" />
+                  <input type="hidden" name="longitude" id="form_lng_in" value="" />
+                  {% if self_on and can_check_in %}
+                  <input type="hidden" name="photo_data" id="form_photo_in" value="" />
+                  {% endif %}
+                  <button
+                    type="submit"
+                    class="btn btn-lg px-5 shadow-sm"
+                    id="btnCheckIn"
+                    data-active="{% if can_check_in %}1{% else %}0{% endif %}"
+                    style="background-color: {% if can_check_in %}#28a745{% else %}#94d3a2{% endif %}; border: 2px solid {% if can_check_in %}#1e7e34{% else %}#6c757d{% endif %}; color: #ffffff !important; font-weight: 600; min-width: 200px;"
+                  >
+                    <i class="fas fa-sign-in-alt"></i> Check In
+                  </button>
+                </form>
+
+                <form method="POST" id="checkOutForm" class="m-2">
+                  {% csrf_token %}
+                  <input type="hidden" name="action" value="checkout" />
+                  <input type="hidden" name="latitude" id="form_lat_out" value="" />
+                  <input type="hidden" name="longitude" id="form_lng_out" value="" />
+                  <button
+                    type="submit"
+                    class="btn btn-lg px-5 shadow-sm"
+                    id="btnCheckOut"
+                    data-active="{% if can_check_out %}1{% else %}0{% endif %}"
+                    style="background-color: {% if can_check_out %}#dc3545{% else %}#f5a8b0{% endif %}; border: 2px solid {% if can_check_out %}#bd2130{% else %}#6c757d{% endif %}; color: #ffffff !important; font-weight: 600; min-width: 200px;"
+                  >
+                    <i class="fas fa-sign-out-alt"></i> Check Out
+                  </button>
+                </form>
+              </div>
+
+              <p class="text-muted small mt-4 mb-0">
+                Time is recorded automatically. Your GPS location is required and saved on every Check In and Check Out.
+                {% if multi_on %}
+                <br />Multiple login is ON — check out when you leave, then check in again when you return. Only total hours are counted.
+                {% endif %}
+                {% if self_on and can_check_in %}
+                <br />Self attendance is ON — capture your selfie before each Check In.
+                {% endif %}
+              </p>
+            </div>
+            <div class="card-footer text-center">
+              <a href="{% url 'attendance_list' %}" class="btn btn-secondary shadow-sm" style="background-color: #6c757d; border-color: #545b62; color: #fff !important;">
+                <i class="fas fa-list"></i> My Attendance
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+(function () {
+  var SELF_ATTENDANCE_ON = {% if self_on %}true{% else %}false{% endif %};
+  var CAN_CHECK_IN = {% if can_check_in %}true{% else %}false{% endif %};
+  var MULTI_LOGIN_ON = {% if multi_on %}true{% else %}false{% endif %};
+  var CHECKIN_LAT = "{{ checkin_lat|default:''|escapejs }}";
+  var CHECKIN_LNG = "{{ checkin_lng|default:''|escapejs }}";
+
+  var cachedLoc = null;
+  var cachedAt = 0;
+
+  function setGeoStatus(type, message, spinning) {
+    var status = document.getElementById("geoStatus");
+    var msg = document.getElementById("geoMessage");
+    if (!status || !msg) return;
+    status.style.display = "block";
+    status.className = "alert alert-" + type + " py-2";
+    msg.innerHTML =
+      (spinning ? '<i class="fas fa-spinner fa-spin"></i> ' : "") + message;
+  }
+
+  function storeLocation(loc, showReady) {
+    cachedLoc = loc;
+    cachedAt = Date.now();
+    document.getElementById("latitude").value = loc.lat;
+    document.getElementById("longitude").value = loc.lng;
+    if (showReady) {
+      setGeoStatus(
+        "success",
+        '<i class="fas fa-check-circle"></i> Location ready: ' +
+          loc.lat +
+          ", " +
+          loc.lng,
+        false
+      );
+    }
+  }
+
+  function captureGeo(options) {
+    options = options || {};
+    var highAccuracy = options.highAccuracy !== false;
+    var timeout = options.timeout || 10000;
+    var maximumAge = options.maximumAge != null ? options.maximumAge : 60000;
+    var useCacheMs = options.useCacheMs || 0;
+
+    if (cachedLoc && useCacheMs > 0 && Date.now() - cachedAt < useCacheMs) {
+      return Promise.resolve(cachedLoc);
+    }
+
+    return new Promise(function (resolve, reject) {
+      if (!navigator.geolocation) {
+        reject("Geolocation not supported.");
+        return;
+      }
+      navigator.geolocation.getCurrentPosition(
+        function (pos) {
+          var loc = {
+            lat: parseFloat(pos.coords.latitude.toFixed(6)),
+            lng: parseFloat(pos.coords.longitude.toFixed(6)),
+          };
+          storeLocation(loc, false);
+          resolve(loc);
+        },
+        function (err) {
+          reject(
+            err.code === 1
+              ? "Location permission denied. Enable GPS and try again."
+              : "Could not get location. Try again."
+          );
+        },
+        {
+          enableHighAccuracy: highAccuracy,
+          timeout: timeout,
+          maximumAge: maximumAge,
+        }
+      );
+    });
+  }
+
+  function captureGeoForCheckIn() {
+    setGeoStatus("info", "Getting your location...", true);
+    return captureGeo({
+      highAccuracy: true,
+      timeout: 12000,
+      maximumAge: 0,
+      useCacheMs: 30000,
+    }).then(function (loc) {
+      storeLocation(loc, true);
+      return loc;
+    });
+  }
+
+  function captureGeoForCheckOut() {
+    setGeoStatus("info", "Processing check-out...", true);
+
+    if (cachedLoc && Date.now() - cachedAt < 300000) {
+      storeLocation(cachedLoc, true);
+      return Promise.resolve(cachedLoc);
+    }
+
+    var latField = document.getElementById("latitude").value;
+    var lngField = document.getElementById("longitude").value;
+    if (latField && lngField && latField !== "0" && lngField !== "0") {
+      var existing = { lat: parseFloat(latField), lng: parseFloat(lngField) };
+      storeLocation(existing, true);
+      return Promise.resolve(existing);
+    }
+
+    return captureGeo({
+      highAccuracy: false,
+      timeout: 5000,
+      maximumAge: 300000,
+      useCacheMs: 0,
+    })
+      .catch(function () {
+        return captureGeo({
+          highAccuracy: true,
+          timeout: 8000,
+          maximumAge: 120000,
+          useCacheMs: 0,
+        });
+      })
+      .catch(function () {
+        if (CHECKIN_LAT && CHECKIN_LNG && CHECKIN_LAT !== "0" && CHECKIN_LNG !== "0") {
+          var fallback = {
+            lat: parseFloat(CHECKIN_LAT),
+            lng: parseFloat(CHECKIN_LNG),
+          };
+          storeLocation(fallback, true);
+          setGeoStatus(
+            "warning",
+            "Using check-in location for check-out (GPS unavailable).",
+            false
+          );
+          return fallback;
+        }
+        throw "Could not get location. Enable GPS or try again.";
+      })
+      .then(function (loc) {
+        storeLocation(loc, true);
+        return loc;
+      });
+  }
+
+  function bindForm(formId, latId, lngId, isCheckIn) {
+    var form = document.getElementById(formId);
+    if (!form) return;
+    var btn = form.querySelector("button[type=submit]");
+    var defaultBtnHtml = btn ? btn.innerHTML : "";
+
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      if (btn && btn.getAttribute("data-active") !== "1") {
+        alert(
+          isCheckIn
+            ? MULTI_LOGIN_ON
+              ? "Check out from your current session before starting a new one."
+              : "You have already checked in today."
+            : "Check-out is not available right now."
+        );
+        return;
+      }
+      if (isCheckIn && SELF_ATTENDANCE_ON && CAN_CHECK_IN) {
+        var photoData = document.getElementById("photoData");
+        if (!photoData || !photoData.value) {
+          alert(
+            "Self attendance mode requires a selfie. Please open the camera and capture your photo."
+          );
+          return;
+        }
+        var formPhoto = document.getElementById("form_photo_in");
+        if (formPhoto) formPhoto.value = photoData.value;
+      }
+
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML =
+          '<i class="fas fa-spinner fa-spin"></i> ' +
+          (isCheckIn ? "Checking in..." : "Checking out...");
+      }
+
+      var geoPromise = isCheckIn ? captureGeoForCheckIn() : captureGeoForCheckOut();
+      geoPromise
+        .then(function (loc) {
+          document.getElementById(latId).value = loc.lat;
+          document.getElementById(lngId).value = loc.lng;
+          if (isCheckIn) {
+            localStorage.setItem("HRMS_checkin_lat", String(loc.lat));
+            localStorage.setItem("HRMS_checkin_lng", String(loc.lng));
+            localStorage.setItem("HRMS_tracking_active", "true");
+          } else {
+            localStorage.removeItem("HRMS_tracking_active");
+            localStorage.removeItem("HRMS_checkin_lat");
+            localStorage.removeItem("HRMS_checkin_lng");
+          }
+          form.submit();
+        })
+        .catch(function (m) {
+          if (btn) {
+            btn.disabled = false;
+            btn.innerHTML = defaultBtnHtml;
+          }
+          setGeoStatus("danger", m || "Location required.", false);
+          alert(m || "Location required.");
+        });
+    });
+  }
+
+  bindForm("checkInForm", "form_lat_in", "form_lng_in", true);
+  bindForm("checkOutForm", "form_lat_out", "form_lng_out", false);
+
+  captureGeo({
+    highAccuracy: false,
+    timeout: 8000,
+    maximumAge: 300000,
+    useCacheMs: 0,
+  })
+    .then(function (loc) {
+      storeLocation(loc, true);
+    })
+    .catch(function () {
+      setGeoStatus(
+        "warning",
+        "Location not ready yet. It will be fetched when you check in/out.",
+        false
+      );
+    });
+
+  (function initSelfieCamera() {
+    var video = document.getElementById("selfieVideo");
+    var canvas = document.getElementById("selfieCanvas");
+    var preview = document.getElementById("selfiePreview");
+    var photoData = document.getElementById("photoData");
+    var startBtn = document.getElementById("startCameraBtn");
+    var retakeBtn = document.getElementById("retakePhotoBtn");
+    if (!startBtn || !video) return;
+
+    var stream = null;
+
+    startBtn.addEventListener("click", function () {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        alert("Camera not supported on this device.");
+        return;
+      }
+      navigator.mediaDevices
+        .getUserMedia({ video: { facingMode: "user" }, audio: false })
+        .then(function (s) {
+          stream = s;
+          video.srcObject = s;
+          video.style.display = "block";
+          preview.style.display = "none";
+          startBtn.innerHTML = '<i class="fas fa-camera"></i> Capture Selfie';
+          startBtn.onclick = function capturePhoto() {
+            canvas.width = video.videoWidth || 320;
+            canvas.height = video.videoHeight || 240;
+            canvas.getContext("2d").drawImage(video, 0, 0);
+            var dataURL = canvas.toDataURL("image/jpeg", 0.85);
+            photoData.value = dataURL;
+            preview.src = dataURL;
+            preview.style.display = "block";
+            video.style.display = "none";
+            if (stream) {
+              stream.getTracks().forEach(function (t) {
+                t.stop();
+              });
+              stream = null;
+            }
+            retakeBtn.style.display = "inline-block";
+            startBtn.style.display = "none";
+          };
+        })
+        .catch(function () {
+          alert("Could not access camera. Allow camera permission and try again.");
+        });
+    });
+
+    retakeBtn.addEventListener("click", function () {
+      photoData.value = "";
+      preview.style.display = "none";
+      retakeBtn.style.display = "none";
+      startBtn.style.display = "inline-block";
+      startBtn.innerHTML = '<i class="fas fa-camera"></i> Open Camera';
+      startBtn.onclick = null;
+      video.style.display = "none";
+    });
+  })();
+})();
+</script>
+
+<style>
+  .emp-checkin-icon {
+    background-color: #28a745 !important;
+    color: #fff !important;
+  }
+  .emp-checkin-icon .info-box-icon,
+  .emp-checkin-icon .info-box-content,
+  .emp-checkin-icon .info-box-text,
+  .emp-checkin-icon .info-box-number {
+    color: #fff !important;
+  }
+</style>
+
+{% include 'accounts/footer.html' %}

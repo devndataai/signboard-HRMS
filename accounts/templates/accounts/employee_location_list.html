@@ -1,0 +1,121 @@
+{% include 'accounts/header.html' %} {% include 'accounts/topbar.html' %}
+{% include 'accounts/sidebar.html' %}
+{% load static %}
+<div class="content-wrapper">
+  <section class="content-header">
+    <div class="container-fluid">
+      <div class="row mb-2">
+        <div class="col-sm-6">
+          <h1><i class="fas fa-map-marked-alt text-info"></i> Employee Locations</h1>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="content">
+    <div class="container-fluid">
+      <div class="card card-outline card-primary">
+        <div class="card-body">
+          <form method="GET" class="mb-3">
+            <div class="row align-items-end">
+              <div class="col-sm-3">
+                <label>From Date</label>
+                <input type="date" name="date_from" class="form-control" value="{{ date_from }}" />
+              </div>
+              <div class="col-sm-3">
+                <label>To Date</label>
+                <input type="date" name="date_to" class="form-control" value="{{ date_to }}" />
+              </div>
+              <div class="col-sm-3">
+                <button type="submit" class="btn btn-primary"><i class="fas fa-search"></i> Filter</button>
+                <a href="{% url 'employee_location_list' %}" class="btn btn-secondary">Reset</a>
+              </div>
+            </div>
+          </form>
+
+          <div class="table-responsive">
+            <table class="table table-bordered table-hover">
+              <thead class="text-center">
+                <tr>
+                  <th>#</th>
+                  <th>Employee</th>
+                  <th>Date</th>
+                  <th>Check In</th>
+                  <th>Check Out</th>
+                  <th>Check-In Latitude</th>
+                  <th>Check-In Longitude</th>
+                  <th>Check-In Place / Address</th>
+                  <th>Check-Out Latitude</th>
+                  <th>Check-Out Longitude</th>
+                  <th>Check-Out Place / Address</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for att in records %}
+                <tr>
+                  <td class="text-center">{{ forloop.counter }}</td>
+                  <td>{{ att.full_name }}</td>
+                  <td class="text-center">{{ att.att_date }}</td>
+                  <td class="text-center">{{ att.check_in }}</td>
+                  <td class="text-center">{{ att.check_out|default:"-" }}</td>
+                  <td class="text-center small">
+                    {% if att.latitude and att.latitude != "0" %}{{ att.latitude }}{% else %}-{% endif %}
+                  </td>
+                  <td class="text-center small">
+                    {% if att.longitude and att.longitude != "0" %}{{ att.longitude }}{% else %}-{% endif %}
+                  </td>
+                  <td class="small text-left">
+                    {% if att.latitude and att.latitude != "0" %}
+                    <span
+                      class="hrms-location-address"
+                      data-lat="{{ att.latitude }}"
+                      data-lng="{{ att.longitude }}"
+                    >Loading place...</span>
+                    {% else %}-{% endif %}
+                  </td>
+                  <td class="text-center small">
+                    {% if att.out_lati and att.out_lati != "0" %}{{ att.out_lati }}{% else %}-{% endif %}
+                  </td>
+                  <td class="text-center small">
+                    {% if att.out_long and att.out_long != "0" %}{{ att.out_long }}{% else %}-{% endif %}
+                  </td>
+                  <td class="small text-left">
+                    {% if att.out_lati and att.out_lati != "0" %}
+                    <span
+                      class="hrms-location-address"
+                      data-lat="{{ att.out_lati }}"
+                      data-lng="{{ att.out_long }}"
+                    >Loading place...</span>
+                    {% else %}-{% endif %}
+                  </td>
+                  <td class="text-center">
+                    <a href="{% url 'attendance_detail' att.id %}" class="btn btn-xs btn-primary" title="Detail">
+                      <i class="fas fa-eye"></i>
+                    </a>
+                    <a
+                      href="{% url 'employee_location_map' att.emp_id att.att_date|date:'Y-m-d' %}"
+                      class="btn btn-xs btn-info"
+                      target="_blank"
+                      title="Movement map"
+                    >
+                      <i class="fas fa-map"></i> Map
+                    </a>
+                  </td>
+                </tr>
+                {% empty %}
+                <tr>
+                  <td colspan="12" class="text-center">No location records found.</td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script src="{% static 'js/location_address.js' %}"></script>
+{% include 'accounts/footer.html' %}

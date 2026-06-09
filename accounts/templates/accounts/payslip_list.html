@@ -1,0 +1,80 @@
+{% include 'accounts/header.html' %} {% include 'accounts/topbar.html' %}
+{% include 'accounts/sidebar.html' %}
+
+<div class="content-wrapper">
+  <section class="content-header">
+    <div class="container-fluid">
+      <div class="row mb-2">
+        <div class="col-sm-6">
+          <h1>Payslip List</h1>
+        </div>
+        <div class="col-sm-6 text-right">
+          {% if not is_restricted_user %}
+          <a href="{% url 'payslip_generate' %}" class="btn btn-primary">
+            <i class="fas fa-plus"></i> Generate / Edit Payslip
+          </a>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="content">
+    <div class="container-fluid">
+      <div class="card card-outline card-primary">
+        <div class="card-body">
+          {% if payslips %}
+          <div class="table-responsive">
+            <table class="table table-bordered table-hover">
+              <thead class="bg-light">
+                <tr>
+                  <th>Employee</th>
+                  <th>Employee ID</th>
+                  <th>Month / Year</th>
+                  <th>Net Pay (₹)</th>
+                  <th>Status</th>
+                  <th class="text-center">Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for item in payslips %}
+                <tr>
+                  <td>{{ item.record.full_name|default:"-" }}</td>
+                  <td>{{ item.record.emp_id }}</td>
+                  <td>{{ item.label }}</td>
+                  <td>{{ item.record.net_salary|floatformat:2 }}</td>
+                  <td>
+                    {% if item.record.status == 'issued' %}
+                    <span class="badge badge-success">Issued</span>
+                    {% else %}
+                    <span class="badge badge-secondary">{{ item.record.status|default:"saved" }}</span>
+                    {% endif %}
+                  </td>
+                  <td class="text-center text-nowrap">
+                    <a
+                      href="{% url 'payslip_generate' %}?payslip_id={{ item.record.id }}&view=1"
+                      class="btn btn-sm btn-info"
+                    >
+                      <i class="fas fa-eye"></i> View
+                    </a>
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          {% else %}
+          <p class="text-muted mb-0">
+            No payslips saved yet.
+            {% if not is_restricted_user %}
+            Use <a href="{% url 'payslip_generate' %}">Generate Payslip</a> to create one.
+            {% endif %}
+          </p>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+{% include 'accounts/footer.html' %}

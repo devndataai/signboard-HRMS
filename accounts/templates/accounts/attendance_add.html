@@ -1,0 +1,691 @@
+{% include 'accounts/header.html' %} {% include 'accounts/topbar.html' %}
+{%include 'accounts/sidebar.html' %}
+
+<div class="content-wrapper">
+  <section class="content">
+    <div class="container-fluid">
+      <div class="card card-outline card-primary" id="attendance-add-page">
+        <div class="card-body">
+          <h3 class="text-primary">Add Attendance</h3>
+          <hr />
+
+          <form method="POST">
+            {% csrf_token %}
+
+            <!-- Row 1 -->
+            <div class="row">
+              <div class="col-md-6 form-group">
+                <label>Employee Name *</label>
+                {% if is_restricted_user %}
+                <input
+                  type="text"
+                  class="form-control"
+                  value="{{ own_emp.full_name }}"
+                  readonly
+                />
+                <input
+                  type="hidden"
+                  name="emp_id"
+                  value="{{ own_emp.emp_id }}"
+                />
+                {% else %}
+                <select
+                  name="emp_id"
+                  class="form-control"
+                  required
+                  id="employee_select"
+                >
+                  <option value="">-- Select Employee --</option>
+                  {% for emp in employees %}
+                  <option
+                    value="{{ emp.emp_id }}"
+                    data-name="{{ emp.full_name }}"
+                    data-gps="{{ emp.gps_tracking|default:'OFF' }}"
+                    data-self="{{ emp.self_attendance|default:'OFF' }}"
+                    data-ip="{{ emp.allowed_ip|default:'' }}"
+                  >
+                    {{ emp.full_name }}
+                  </option>
+                  {% endfor %}
+                </select>
+                {% endif %}
+              </div>
+              <div class="col-md-6 form-group">
+                <label>Attendance Date *</label>
+                {% if is_restricted_user %}
+                <input
+                  type="date"
+                  name="att_date"
+                  class="form-control"
+                  required
+                  value="{{ today }}"
+                  min="{{ today }}"
+                  max="{{ today }}"
+                  id="att_date"
+                  readonly
+                />
+                {% else %}
+                <input
+                  type="date"
+                  name="att_date"
+                  class="form-control"
+                  required
+                  value="{{ today }}"
+                  id="att_date"
+                />
+                {% endif %}
+              </div>
+            </div>
+
+            <!-- Row 2 -->
+            <div class="row">
+              <div class="col-md-6 form-group">
+                {% include 'accounts/includes/time_input_single.html' with field_name='check_in' field_id='check_in' default_time='09:30' label='Check-In Time' %}
+                <small class="text-muted">Type time as 09:30 AM</small>
+              </div>
+              <div class="col-md-6 form-group">
+                {% include 'accounts/includes/time_input_single.html' with field_name='check_out' field_id='check_out' default_time='18:30' label='Check-Out Time' required_field=False %}
+                <small class="text-muted d-block"
+                  >Type time as 06:30 PM. Auto-updates until you edit check-out.</small
+                >
+              </div>
+            </div>
+
+            <!-- Row 3 -->
+            <div class="row">
+              <div class="col-md-6 form-group">
+                <label>Attendance Status *</label>
+                <select name="attendance_status" class="form-control" required>
+                  <option value="">-- Select Status --</option>
+                  <option value="Present">Present</option>
+                  <option value="Absent">Absent</option>
+                  <option value="Half Day">Half Day</option>
+                  <option value="Late">Late</option>
+                  <option value="On Leave">On Leave</option>
+                </select>
+              </div>
+              <div class="col-md-6 form-group">
+                <label>Worked Day</label>
+                <select name="worked_day" class="form-control">
+                  <option value="">-- Select --</option>
+                  <option value="Full Day">Full Day</option>
+                  <option value="Half Day">Half Day</option>
+                  <option value="Absent">Absent</option>
+                </select>
+              </div>
+            </div>
+
+            <div id="ipNotice" class="alert alert-warning" style="display:none;">
+              <i class="fas fa-network-wired"></i>
+              Office IP check is enabled for this employee. You must check in from the configured office network.
+            </div>
+
+            <div id="selfieSection" style="display:none !important;">
+              <hr />
+              <h5 class="text-primary">
+                <i class="fas fa-camera"></i> Self Attendance (selfie required)
+              </h5>
+              <div class="row mb-2">
+                <div class="col-md-12">
+                  <button type="button" class="btn btn-outline-primary" id="startCameraBtn">
+                    <i class="fas fa-camera"></i> Open Camera
+                  </button>
+                  <button type="button" class="btn btn-outline-secondary ml-2" id="retakePhotoBtn" style="display:none;">
+                    Retake
+                  </button>
+                </div>
+              </div>
+              <div class="row">
+                <div class="col-md-6">
+                  <video id="selfieVideo" width="320" height="240" autoplay playsinline style="display:none;"></video>
+                  <canvas id="selfieCanvas" style="display:none;"></canvas>
+                  <img id="selfiePreview" alt="Selfie preview" style="display:none; max-width:320px;" class="img-thumbnail" />
+                </div>
+              </div>
+              <input type="hidden" name="photo_data" id="photoData" />
+            </div>
+
+            <!-- Row 4 - Location (GPS ON employees only) -->
+            <div class="row" id="locationSection" style="display:none;">
+              <div class="col-md-12">
+                <h5 class="text-info mt-3 mb-2">
+                  <i class="fas fa-map-marker-alt"></i> Location Information (GPS tracking ON)
+                </h5>
+              </div>
+            </div>
+            <div class="row" id="locationFields" style="display:none;">
+              <div class="col-md-5 form-group">
+                <label>Latitude</label>
+                <input
+                  type="text"
+                  name="latitude"
+                  id="latitude"
+                  class="form-control"
+                  value="0"
+                  readonly
+                />
+              </div>
+              <div class="col-md-5 form-group">
+                <label>Longitude</label>
+                <input
+                  type="text"
+                  name="longitude"
+                  id="longitude"
+                  class="form-control"
+                  value="0"
+                  readonly
+                />
+              </div>
+              <div class="col-md-2 form-group" id="getLocationCol">
+                <label>&nbsp;</label>
+                <button
+                  type="button"
+                  id="getLocationBtn"
+                  class="btn btn-info btn-block"
+                  onclick="getCurrentLocation()"
+                  style="display:none;"
+                >
+                  <i class="fas fa-crosshairs"></i> Get Location
+                </button>
+                <small id="autoLocationHint" class="text-muted" style="display:none;">
+                  <i class="fas fa-spinner fa-spin"></i> Getting location…
+                </small>
+              </div>
+            </div>
+
+            <!-- Location Status -->
+            <div class="row" id="locationStatusRow" style="display:none;">
+              <div class="col-md-12">
+                <div
+                  id="locationStatus"
+                  class="alert alert-info"
+                  style="display: none"
+                >
+                  <i class="fas fa-info-circle"></i>
+                  <span id="locationMessage"
+                    >Click "Get Location" to capture your current
+                    position.</span
+                  >
+                </div>
+              </div>
+            </div>
+
+            <!-- Buttons -->
+            <div class="card-footer border-top border-info mt-3">
+              <div
+                class="d-flex w-100 justify-content-center align-items-center"
+              >
+                <button
+                  class="btn btn-flat bg-gradient-primary mx-2"
+                  type="submit"
+                >
+                  <i class="fas fa-save"></i> Save Attendance
+                </button>
+                <a
+                  class="btn btn-flat bg-gradient-secondary mx-2"
+                  href="{% url 'attendance_list' %}"
+                >
+                  <i class="fas fa-times"></i> Cancel
+                </a>
+              </div>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- Date restriction & form validation -->
+<script>
+  // Set max date to today to prevent future date selection
+  document.addEventListener("DOMContentLoaded", function () {
+    var today = new Date().toISOString().split("T")[0];
+    var attDateInput = document.getElementById("att_date");
+    if (attDateInput) {
+      attDateInput.setAttribute("max", today);
+    }
+  });
+
+  var OWN_GPS = "{{ own_gps|default:'OFF' }}";
+  var OWN_SELF = "{{ own_self|default:'OFF' }}";
+  var IS_RESTRICTED = {% if is_restricted_user %}true{% else %}false{% endif %};
+
+  function currentEmpSettings() {
+    if (IS_RESTRICTED) {
+      return { gps: OWN_GPS.toUpperCase(), self: OWN_SELF.toUpperCase(), ip: "{{ own_ip|default:''|escapejs }}" };
+    }
+    var sel = document.getElementById("employee_select");
+    if (!sel || !sel.value) {
+      return { gps: "OFF", self: "OFF", ip: "" };
+    }
+    var opt = sel.options[sel.selectedIndex];
+    return {
+      gps: (opt.getAttribute("data-gps") || "OFF").toUpperCase(),
+      self: (opt.getAttribute("data-self") || "OFF").toUpperCase(),
+      ip: opt.getAttribute("data-ip") || "",
+    };
+  }
+
+  function applyEmployeeAttOptions() {
+    var s = currentEmpSettings();
+    var gpsOn = s.gps === "ON";
+    var hasIp = !!(s.ip && s.ip.trim());
+    var locSec = document.getElementById("locationSection");
+    var locFld = document.getElementById("locationFields");
+    var locStat = document.getElementById("locationStatusRow");
+    var selfSec = document.getElementById("selfieSection");
+    var ipNote = document.getElementById("ipNotice");
+    if (locSec) locSec.style.display = gpsOn ? "" : "none";
+    if (locFld) locFld.style.display = gpsOn ? "" : "none";
+    if (locStat) locStat.style.display = gpsOn ? "" : "none";
+    if (selfSec) selfSec.style.display = "none";
+    if (ipNote) ipNote.style.display = hasIp ? "" : "none";
+    if (gpsOn && !IS_RESTRICTED) {
+      autoCaptureLocation();
+    }
+  }
+
+  document.addEventListener("DOMContentLoaded", function () {
+    applyEmployeeAttOptions();
+    var sel = document.getElementById("employee_select");
+    if (sel) sel.addEventListener("change", applyEmployeeAttOptions);
+  });
+
+  // Block form submission if date is not today (past or future)
+  document.querySelector("form").addEventListener("submit", function (e) {
+    var attDateInput = document.getElementById("att_date");
+    if (attDateInput && attDateInput.value) {
+      var today = new Date().toISOString().split("T")[0];
+      if (attDateInput.value < today) {
+        e.preventDefault();
+        alert("Attendance cannot be added for a past date. Please select today's date.");
+        attDateInput.value = today;
+        attDateInput.focus();
+        return;
+      } else if (attDateInput.value > today) {
+        e.preventDefault();
+        alert("Attendance cannot be added for a future date. Please select today's date.");
+        attDateInput.value = today;
+        attDateInput.focus();
+        return;
+      }
+    }
+
+    var s = currentEmpSettings();
+    if (s.gps === "ON" && IS_RESTRICTED) {
+      var lat = document.getElementById("latitude");
+      var lng = document.getElementById("longitude");
+      if (!lat || !lng || lat.value === "0" || lng.value === "0") {
+        e.preventDefault();
+        alert("GPS tracking is ON. Please click Get Location before saving.");
+        return;
+      }
+    }
+  });
+</script>
+
+<script>
+  (function () {
+    var video = document.getElementById("selfieVideo");
+    var canvas = document.getElementById("selfieCanvas");
+    var preview = document.getElementById("selfiePreview");
+    var photoData = document.getElementById("photoData");
+    var startBtn = document.getElementById("startCameraBtn");
+    var retakeBtn = document.getElementById("retakePhotoBtn");
+    var stream = null;
+
+    if (!startBtn) return;
+
+    startBtn.addEventListener("click", function () {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        alert("Camera not supported on this device.");
+        return;
+      }
+      navigator.mediaDevices
+        .getUserMedia({ video: { facingMode: "user" }, audio: false })
+        .then(function (s) {
+          stream = s;
+          video.srcObject = s;
+          video.style.display = "block";
+          preview.style.display = "none";
+          startBtn.textContent = "Capture Selfie";
+          startBtn.onclick = capturePhoto;
+        })
+        .catch(function () {
+          alert("Could not access camera. Allow camera permission and try again.");
+        });
+    });
+
+    function capturePhoto() {
+      canvas.width = video.videoWidth || 320;
+      canvas.height = video.videoHeight || 240;
+      canvas.getContext("2d").drawImage(video, 0, 0);
+      var dataURL = canvas.toDataURL("image/jpeg", 0.85);
+      photoData.value = dataURL;
+      preview.src = dataURL;
+      preview.style.display = "block";
+      video.style.display = "none";
+      if (stream) {
+        stream.getTracks().forEach(function (t) {
+          t.stop();
+        });
+        stream = null;
+      }
+      retakeBtn.style.display = "inline-block";
+      startBtn.style.display = "none";
+    }
+
+    retakeBtn.addEventListener("click", function () {
+      photoData.value = "";
+      preview.style.display = "none";
+      retakeBtn.style.display = "none";
+      startBtn.style.display = "inline-block";
+      startBtn.innerHTML = '<i class="fas fa-camera"></i> Open Camera';
+      startBtn.disabled = false;
+      video.style.display = "none";
+    });
+  })();
+</script>
+
+<!-- Geolocation JavaScript -->
+<script>
+  // -------------------------------------------------------
+  // LOCATION TRACKING  (check-in → watchPosition → check-out)
+  // -------------------------------------------------------
+  const LOCATION_API_URL = "{% url 'save_location_update' %}";
+  const CSRF_TOKEN = "{{ csrf_token }}";
+  const THRESHOLD_METERS = 100;       // distance threshold before storing a new point
+  const STAY_TIME_MS = 60 * 1000;     // time to wait before confirming out of bounds
+
+  let checkinLat = null;
+  let checkinLng = null;
+  let watchId = null;
+  let trackingActive = false;
+  let outTimer = null;
+
+  // Haversine formula – returns distance in metres between two lat/lng pairs
+  function haversineDistance(lat1, lng1, lat2, lng2) {
+    const R = 6371000; // Earth radius in metres
+    const toRad = (v) => (v * Math.PI) / 180;
+    const dLat = toRad(lat2 - lat1);
+    const dLng = toRad(lng2 - lng1);
+    const a =
+      Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+      Math.cos(toRad(lat1)) *
+        Math.cos(toRad(lat2)) *
+        Math.sin(dLng / 2) *
+        Math.sin(dLng / 2);
+    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    return R * c;
+  }
+
+  // Send a single location record to the Django API
+  function sendLocationToServer(lat, lng, isCheckinPoint) {
+    fetch(LOCATION_API_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-CSRFToken": CSRF_TOKEN,
+      },
+      body: JSON.stringify({
+        latitude: lat,
+        longitude: lng,
+        is_checkin_point: isCheckinPoint,
+      }),
+    }).catch(function () {
+      // Silently ignore network errors during background tracking
+    });
+  }
+
+  // Stop watchPosition tracking
+  function stopTracking() {
+    if (watchId !== null) {
+      navigator.geolocation.clearWatch(watchId);
+      watchId = null;
+    }
+    if (outTimer !== null) {
+      clearTimeout(outTimer);
+      outTimer = null;
+    }
+    trackingActive = false;
+  }
+
+  function autoCaptureLocation() {
+    var s = typeof currentEmpSettings === "function" ? currentEmpSettings() : { gps: "OFF" };
+    if (s.gps !== "ON" || IS_RESTRICTED) return;
+
+    var latitudeInput = document.getElementById("latitude");
+    var longitudeInput = document.getElementById("longitude");
+    var statusDiv = document.getElementById("locationStatus");
+    var statusMessage = document.getElementById("locationMessage");
+    var autoHint = document.getElementById("autoLocationHint");
+    var getLocationBtn = document.getElementById("getLocationBtn");
+
+    if (!latitudeInput || !longitudeInput || !navigator.geolocation) return;
+    if (
+      latitudeInput.value &&
+      latitudeInput.value !== "0" &&
+      longitudeInput.value &&
+      longitudeInput.value !== "0"
+    ) {
+      return;
+    }
+
+    if (autoHint) autoHint.style.display = "block";
+    if (statusDiv && statusMessage) {
+      statusDiv.style.display = "block";
+      statusDiv.className = "alert alert-info";
+      statusMessage.textContent = "Getting location automatically…";
+    }
+
+    navigator.geolocation.getCurrentPosition(
+      function (position) {
+        var lat = parseFloat(position.coords.latitude.toFixed(6));
+        var lng = parseFloat(position.coords.longitude.toFixed(6));
+        checkinLat = lat;
+        checkinLng = lng;
+        latitudeInput.value = lat;
+        longitudeInput.value = lng;
+        if (autoHint) autoHint.style.display = "none";
+        if (statusDiv && statusMessage) {
+          statusDiv.className = "alert alert-success";
+          statusMessage.innerHTML =
+            '<i class="fas fa-check-circle"></i> Location captured automatically. Lat: ' +
+            lat +
+            ", Lng: " +
+            lng;
+        }
+        if (getLocationBtn) {
+          getLocationBtn.style.display = "none";
+        }
+        sendLocationToServer(lat, lng, true);
+        startContinuousTracking();
+      },
+      function () {
+        if (autoHint) {
+          autoHint.innerHTML =
+            '<span class="text-warning">Could not get GPS. Allow location access.</span>';
+        }
+        if (getLocationBtn) {
+          getLocationBtn.style.display = "block";
+          getLocationBtn.disabled = false;
+        }
+      },
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
+    );
+  }
+
+  // Called once when the user captures their check-in location
+  function getCurrentLocation() {
+    var s = typeof currentEmpSettings === "function" ? currentEmpSettings() : { gps: "OFF" };
+    if (s.gps !== "ON") {
+      alert("GPS tracking is OFF for this employee. Location is not required.");
+      return;
+    }
+    const getLocationBtn = document.getElementById("getLocationBtn");
+    const latitudeInput = document.getElementById("latitude");
+    const longitudeInput = document.getElementById("longitude");
+    const statusDiv = document.getElementById("locationStatus");
+    const statusMessage = document.getElementById("locationMessage");
+
+    getLocationBtn.innerHTML =
+      '<i class="fas fa-spinner fa-spin"></i> Getting Location...';
+    getLocationBtn.disabled = true;
+
+    statusDiv.style.display = "block";
+    statusDiv.className = "alert alert-info";
+    statusMessage.textContent = "Requesting location access...";
+
+    if (!navigator.geolocation) {
+      showLocationError("Geolocation is not supported by this browser.");
+      return;
+    }
+
+    navigator.geolocation.getCurrentPosition(
+      function (position) {
+        const lat = parseFloat(position.coords.latitude.toFixed(6));
+        const lng = parseFloat(position.coords.longitude.toFixed(6));
+        const accuracy = position.coords.accuracy;
+
+        // Store as check-in coordinates
+        checkinLat = lat;
+        checkinLng = lng;
+
+        latitudeInput.value = lat;
+        longitudeInput.value = lng;
+
+        // ── Persist checkin position to localStorage so tracking
+        //    continues after this page navigates away ──────────────
+        localStorage.setItem("HRMS_checkin_lat", lat.toString());
+        localStorage.setItem("HRMS_checkin_lng", lng.toString());
+ 
+        statusDiv.className = "alert alert-success";
+        statusMessage.innerHTML =
+          '<i class="fas fa-check-circle"></i> Location captured! ' +
+          '<small class="text-muted">Accuracy: ' +
+          Math.round(accuracy) +
+          " m | Lat: " +
+          lat +
+          ", Lng: " +
+          lng +
+          "</small>" +
+          '<br><span class="badge badge-info">Continuous tracking active</span>';
+
+        getLocationBtn.innerHTML =
+          '<i class="fas fa-check"></i> Location Captured';
+        getLocationBtn.disabled = false;
+
+        // Save the check-in point itself
+        sendLocationToServer(lat, lng, true);
+
+        // Start continuous tracking
+        startContinuousTracking();
+      },
+      function (error) {
+        let errorMessage = "";
+        switch (error.code) {
+          case error.PERMISSION_DENIED:
+            errorMessage =
+              "Location access denied. Please enable location permission and try again.";
+            break;
+          case error.POSITION_UNAVAILABLE:
+            errorMessage =
+              "Location unavailable. Please check your GPS/location settings.";
+            break;
+          case error.TIMEOUT:
+            errorMessage = "Location request timed out. Please try again.";
+            break;
+          default:
+            errorMessage =
+              "An unknown error occurred while retrieving location.";
+        }
+        showLocationError(errorMessage);
+      },
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
+    );
+  }
+
+  // Begin watchPosition loop – stores updates only when beyond threshold
+  function startContinuousTracking() {
+    if (!navigator.geolocation || checkinLat === null) return;
+
+    trackingActive = true;
+
+    // lastLat/lastLng tracks the last RECORDED position so the full trail is captured
+    let lastLat = checkinLat;
+    let lastLng = checkinLng;
+    let candidateLat = null;
+    let candidateLng = null;
+
+    watchId = navigator.geolocation.watchPosition(
+      function (position) {
+        if (!trackingActive) return;
+
+        const lat = parseFloat(position.coords.latitude.toFixed(6));
+        const lng = parseFloat(position.coords.longitude.toFixed(6));
+
+        const dist = haversineDistance(lastLat, lastLng, lat, lng);
+
+        // Store when moved beyond threshold from LAST recorded point
+        if (dist > THRESHOLD_METERS) {
+          candidateLat = lat;
+          candidateLng = lng;
+          if (!outTimer) {
+             outTimer = setTimeout(function() {
+                sendLocationToServer(candidateLat, candidateLng, false);
+                lastLat = candidateLat;
+                lastLng = candidateLng;
+                outTimer = null;
+             }, STAY_TIME_MS);
+          }
+        } else {
+          if (outTimer) {
+             clearTimeout(outTimer);
+             outTimer = null;
+          }
+        }
+      },
+      function () {
+        // Silently ignore watch errors
+      },
+      { enableHighAccuracy: true, maximumAge: 10000, timeout: 15000 }
+    );
+  }
+
+  function showLocationError(message) {
+    const getLocationBtn = document.getElementById("getLocationBtn");
+    const statusDiv = document.getElementById("locationStatus");
+    const statusMessage = document.getElementById("locationMessage");
+
+    statusDiv.style.display = "block";
+    statusDiv.className = "alert alert-danger";
+    statusMessage.innerHTML =
+      '<i class="fas fa-exclamation-triangle"></i> ' + message;
+
+    getLocationBtn.innerHTML = '<i class="fas fa-crosshairs"></i> Get Location';
+    getLocationBtn.disabled = false;
+  }
+
+  // Stop tracking when the form is submitted (check-in saved)
+  document.addEventListener("DOMContentLoaded", function () {
+    var form = document.querySelector("form");
+    if (form) {
+      form.addEventListener("submit", function () {
+        stopTracking();
+        var s = typeof currentEmpSettings === "function" ? currentEmpSettings() : { gps: "OFF" };
+        if (s.gps === "ON" && checkinLat !== null && checkinLng !== null) {
+          localStorage.setItem("HRMS_tracking_active", "true");
+        } else {
+          localStorage.removeItem("HRMS_tracking_active");
+          localStorage.removeItem("HRMS_checkin_lat");
+          localStorage.removeItem("HRMS_checkin_lng");
+        }
+      });
+    }
+  });
+</script>
+
+{% load static %}
+<script src="{% static 'js/attendance_time.js' %}"></script>
+{% include 'accounts/footer.html' %}

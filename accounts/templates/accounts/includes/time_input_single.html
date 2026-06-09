@@ -1,0 +1,15 @@
+<label>{{ label }}{% if required_field|default:True %} *{% endif %}</label>
+<input
+  type="text"
+  class="form-control time-display-12h"
+  id="{{ field_id }}_display"
+  placeholder="09:30 AM"
+  autocomplete="off"
+  {% if required_field|default:True %}required{% endif %}
+/>
+<input
+  type="hidden"
+  name="{{ field_name }}"
+  id="{{ field_id }}"
+  value="{{ default_time }}"
+/>

@@ -1,0 +1,252 @@
+{% load static %}
+
+<div class="content-wrapper">
+  <!-- Content Header -->
+  <section class="content-header">
+    <div class="container-fluid">
+      <h4 class="mb-2">Dashboard</h4>
+
+      <!-- Show approval message for non-approved users -->
+      {% if not user_approved and not request.user.is_staff and not request.user.is_superuser %}
+      <div class="alert alert-warning alert-dismissible">
+        <button type="button" class="close" data-dismiss="alert" aria-hidden="true">&times;</button>
+        <h5><i class="icon fas fa-exclamation-triangle"></i> Account Pending Approval!</h5>
+        Your registration is pending admin approval. Full access will be available after approval.
+      </div>
+      {% endif %}
+
+      <!-- Pending registrations notice for admin -->
+      {% if request.user.is_staff or request.user.is_superuser %}
+        {% if pending_registrations %}
+        <div class="alert alert-info alert-dismissible">
+          <button type="button" class="close" data-dismiss="alert" aria-hidden="true">&times;</button>
+          <i class="icon fas fa-user-clock"></i>
+          <strong>{{ pending_registrations }}</strong> registration request(s) pending approval.
+          <a href="{% url 'reg_user_list' %}" class="alert-link">Review now &rarr;</a>
+        </div>
+        {% endif %}
+      {% endif %}
+
+      {% if is_employee_dashboard %}
+      <p class="text-muted mb-0">Your summary for {{ dashboard_month_label|default:"this month" }}</p>
+      {% endif %}
+    </div>
+  </section>
+
+  <!-- Main content -->
+  <section class="content">
+    <div class="container-fluid">
+      <div class="row">
+        {% if is_employee_dashboard %}
+        <!-- Employee dashboard cards -->
+        <div class="col-12 col-md-6 col-lg-3">
+          <div class="info-box">
+            <span class="info-box-icon bg-primary elevation-1">
+              <i class="fas fa-stopwatch"></i>
+            </span>
+            <div class="info-box-content">
+              <span class="info-box-text"><b>LIVE TIME COUNT</b></span>
+              <span class="info-box-number">
+                <h3><b id="empLiveTime">00:00:00</b></h3>
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-12 col-md-6 col-lg-3">
+          <div class="info-box">
+            <span class="info-box-icon emp-attendance-icon elevation-1">
+              <i class="fas fa-clipboard-check"></i>
+            </span>
+            <div class="info-box-content">
+              <span class="info-box-text"><b>TOTAL ATTENDANCE</b></span>
+              <span class="info-box-number">
+                <h3><b>{{ emp_total_attendance|default:"0" }}</b></h3>
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-12 col-md-6 col-lg-3">
+          <div class="info-box">
+            <span class="info-box-icon bg-info elevation-1">
+              <i class="fas fa-clock"></i>
+            </span>
+            <div class="info-box-content">
+              <span class="info-box-text"><b>TOTAL HOUR TIME</b></span>
+              <span class="info-box-number">
+                <h3><b>{{ emp_total_hours|default:"0" }} hrs</b></h3>
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-12 col-md-6 col-lg-3">
+          <div class="info-box">
+            <span class="info-box-icon bg-warning elevation-1">
+              <i class="fas fa-calendar-minus"></i>
+            </span>
+            <div class="info-box-content">
+              <span class="info-box-text"><b>TOTAL LEAVE APPLY</b></span>
+              <span class="info-box-number">
+                <h3><b>{{ emp_leave_applied|default:"0" }}</b></h3>
+              </span>
+            </div>
+          </div>
+        </div>
+        {% else %}
+        <!-- Admin / staff dashboard cards -->
+        <div class="col-12 col-md-6 col-lg-3">
+          <div class="info-box">
+            <span class="info-box-icon bg-info elevation-1">
+              <i class="fas fa-users"></i>
+            </span>
+            <div class="info-box-content">
+              <span class="info-box-text"><b>TOTAL EMPLOYEES</b></span>
+              <span class="info-box-number">
+                <h3><b>{{ total_employees|default:"0" }}</b></h3>
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-12 col-md-6 col-lg-3">
+          <div class="info-box">
+            <span class="info-box-icon emp-attendance-icon elevation-1">
+              <i class="fas fa-clipboard-check"></i>
+            </span>
+            <div class="info-box-content">
+              <span class="info-box-text"><b>TODAY'S ATTENDANCE</b></span>
+              <span class="info-box-number">
+                <h3><b>{{ today_attendance|default:"0" }}</b></h3>
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-12 col-md-6 col-lg-3">
+          <div class="info-box">
+            <span class="info-box-icon bg-warning elevation-1">
+              <i class="fas fa-calendar-times"></i>
+            </span>
+            <div class="info-box-content">
+              <span class="info-box-text"><b>PENDING LEAVES</b></span>
+              <span class="info-box-number">
+                <h3><b>{{ pending_leaves|default:"0" }}</b></h3>
+              </span>
+            </div>
+          </div>
+        </div>
+
+        {% if request.user.is_staff or request.user.is_superuser %}
+        <div class="col-12 col-md-6 col-lg-3">
+          <div class="info-box">
+            <span class="info-box-icon bg-danger elevation-1">
+              <i class="fas fa-user-clock"></i>
+            </span>
+            <div class="info-box-content">
+              <span class="info-box-text"><b>PENDING APPROVALS</b></span>
+              <span class="info-box-number">
+                <h3><b>{{ pending_registrations|default:"0" }}</b></h3>
+              </span>
+            </div>
+          </div>
+        </div>
+        {% endif %}
+        {% endif %}
+      </div>
+      <!-- /.row -->
+
+      {% if is_employee_dashboard and emp_live_checkin_iso %}
+      <p class="text-muted small">
+        <i class="fas fa-circle text-success"></i> You are checked in — live time is updating.
+      </p>
+      {% endif %}
+
+      <!-- Upcoming Holidays -->
+      {% if upcoming_holidays %}
+      <div class="row">
+        <div class="col-12 col-lg-6">
+          <div class="card card-outline card-primary">
+            <div class="card-header">
+              <h3 class="card-title"><i class="fas fa-calendar-alt mr-1"></i> Upcoming Holidays</h3>
+            </div>
+            <div class="card-body p-0">
+              <table class="table table-sm table-hover mb-0">
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>Holiday</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for h in upcoming_holidays %}
+                  <tr>
+                    <td>{{ h.holiday_date }}</td>
+                    <td>{{ h.holiday_tital }}</td>
+                  </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+      {% endif %}
+
+    </div>
+    <!-- /.container-fluid -->
+  </section>
+  <!-- /.content -->
+</div>
+<!-- /.content-wrapper -->
+
+<style>
+  .emp-attendance-icon {
+    background-color: #28a745 !important;
+    color: #fff !important;
+  }
+  .emp-attendance-icon i {
+    color: #fff !important;
+  }
+</style>
+
+{% if is_employee_dashboard %}
+<script>
+(function () {
+  var completedTodaySeconds = {{ emp_today_completed_seconds|default:0 }};
+  var checkinIso = "{{ emp_live_checkin_iso|default:''|escapejs }}";
+  var liveEl = document.getElementById("empLiveTime");
+
+  function formatDuration(totalSeconds) {
+    var h = Math.floor(totalSeconds / 3600);
+    var m = Math.floor((totalSeconds % 3600) / 60);
+    var s = Math.floor(totalSeconds % 60);
+    return (
+      String(h).padStart(2, "0") +
+      ":" +
+      String(m).padStart(2, "0") +
+      ":" +
+      String(s).padStart(2, "0")
+    );
+  }
+
+  function updateLiveTime() {
+    if (!liveEl) return;
+    var seconds = completedTodaySeconds;
+    if (checkinIso) {
+      var started = new Date(checkinIso);
+      if (!isNaN(started.getTime())) {
+        seconds += Math.max(0, Math.floor((Date.now() - started.getTime()) / 1000));
+      }
+    }
+    liveEl.textContent = formatDuration(seconds);
+  }
+
+  updateLiveTime();
+  if (checkinIso) {
+    setInterval(updateLiveTime, 1000);
+  }
+})();
+</script>
+{% endif %}

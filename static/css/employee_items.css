@@ -1,0 +1,68 @@
+/* Additional Details — Add (+) and Delete always visible (no hover required) */
+#employee-form-page button.hrms-btn-add,
+#additionalDetailsTable button.hrms-btn-add,
+#itemsTableBody button.hrms-btn-add {
+  display: inline-block !important;
+  background: #28a745 !important;
+  background-color: #28a745 !important;
+  border: 2px solid #1e7e34 !important;
+  color: #ffffff !important;
+  padding: 6px 12px !important;
+  min-width: 40px !important;
+  min-height: 34px !important;
+  margin-right: 6px !important;
+  border-radius: 4px !important;
+  cursor: pointer !important;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.25) !important;
+  vertical-align: middle !important;
+  opacity: 1 !important;
+}
+
+#employee-form-page button.hrms-btn-del,
+#additionalDetailsTable button.hrms-btn-del,
+#itemsTableBody button.hrms-btn-del {
+  display: inline-block !important;
+  background: #dc3545 !important;
+  background-color: #dc3545 !important;
+  border: 2px solid #bd2130 !important;
+  color: #ffffff !important;
+  padding: 6px 12px !important;
+  min-width: 40px !important;
+  min-height: 34px !important;
+  border-radius: 4px !important;
+  cursor: pointer !important;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.25) !important;
+  vertical-align: middle !important;
+  opacity: 1 !important;
+}
+
+#employee-form-page button.hrms-btn-add:hover,
+#employee-form-page button.hrms-btn-add:focus,
+#employee-form-page button.hrms-btn-add:active,
+#additionalDetailsTable button.hrms-btn-add:hover,
+#itemsTableBody button.hrms-btn-add:hover {
+  background: #218838 !important;
+  background-color: #218838 !important;
+  border-color: #1c7430 !important;
+  color: #ffffff !important;
+}
+
+#employee-form-page button.hrms-btn-del:hover,
+#employee-form-page button.hrms-btn-del:focus,
+#employee-form-page button.hrms-btn-del:active,
+#additionalDetailsTable button.hrms-btn-del:hover,
+#itemsTableBody button.hrms-btn-del:hover {
+  background: #c82333 !important;
+  background-color: #c82333 !important;
+  border-color: #b21f2d !important;
+  color: #ffffff !important;
+}
+
+#employee-form-page button.hrms-btn-add i,
+#employee-form-page button.hrms-btn-del i,
+#itemsTableBody button.hrms-btn-add i,
+#itemsTableBody button.hrms-btn-del i {
+  color: #ffffff !important;
+  font-size: 15px !important;
+  font-weight: 900 !important;
+}
