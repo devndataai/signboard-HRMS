@@ -45,7 +45,15 @@ ALLOWED_HOSTS = [
     "quickhr.in",
     "www.quickhr.in",
     "147.93.107.11",
+    "signboard-hrms-1.onrender.com",
+    "https://signboard-hrms-1.onrender.com"
 ]  # Add your domain for production
+
+
+CSRF_TRUSTED_ORIGINS = [
+    "https://signboard-hrms-1.onrender.com",
+]
+
 
 
 # Application definition
@@ -99,16 +107,18 @@ WSGI_APPLICATION = "crm1.wsgi.application"
 # Database
 # https://docs.djangoproject.com/en/2.1/ref/settings/#databases
 
+
 DATABASES = {
-    "default": {
-        "ENGINE": "django.db.backends.sqlite3",
-        "NAME": os.path.join(BASE_DIR, "db.sqlite3"),
-        "OPTIONS": {
-            "timeout": 30,  # 🔥 ADD THIS
-        },
+    'default': {
+        'ENGINE': 'django.db.backends.mysql',
+        'NAME': 'u673831287_three_db',
+        'USER': 'u673831287_three_db',  # replace if your MySQL username is different
+        'PASSWORD': 'Rx?cbZ4+k',
+        'HOST': '92.113.22.3',
+        'HOST': 'srv1689.hstgr.io',
+        'PORT': '3306',
     }
 }
-
 
 # Password validation
 # https://docs.djangoproject.com/en/2.1/ref/settings/#auth-password-validators
